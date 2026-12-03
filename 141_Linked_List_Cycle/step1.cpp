@@ -33,10 +33,10 @@ int	main(void)
         n3.next = &n4;
         n4.next = &n2;
 
-        std::cout << "Example 1: "
-                  << std::boolalpha
-                  << solution.hasCycle(&n1) << std::endl;
+//        std::cout << "Example 1: "
+//                  << std::boolalpha
+//                  << solution.hasCycle(&n1) << std::endl;
     }
-			
+
 	return 0;
 }
