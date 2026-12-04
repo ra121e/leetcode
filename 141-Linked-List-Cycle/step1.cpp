@@ -14,12 +14,13 @@ class Solution {
 public:
 	bool hasCycle(ListNode *head) {
 		head->next;
-		return true;
+		return false;
 	}
 };
 
 int	main(void)
 {
+	Solution solution;
 	std::cout << "address of pointer is " << std::endl;
     // Example 1: [3, 2, 0, -4], pos = 1
     {
@@ -33,9 +34,9 @@ int	main(void)
         n3.next = &n4;
         n4.next = &n2;
 
-//        std::cout << "Example 1: "
-//                  << std::boolalpha
-//                  << solution.hasCycle(&n1) << std::endl;
+        std::cout << "Example 1: "
+                  << std::boolalpha
+                  << solution.hasCycle(&n1) << std::endl;
     }
 
 	return 0;
