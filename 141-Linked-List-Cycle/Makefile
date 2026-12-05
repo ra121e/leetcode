@@ -2,8 +2,8 @@ NAME	=	LinkedListCycle
 
 SRC_DIR	=	.
 SRC_F	=	main.cpp \
-			linkedlistcycle.cpp
-OBJ_DIR	=	.
+
+OBJ_DIR	=	obj
 OBJ		=	$(patsubst %.cpp, $(OBJ_DIR)/%.o, $(SRC_F))
 
 CC		=	c++
