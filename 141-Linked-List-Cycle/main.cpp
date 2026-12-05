@@ -13,7 +13,8 @@ struct ListNode {
 class Solution {
 public:
 	bool hasCycle(ListNode *head) {
-		head->next;
+//		head->next;
+		(void)head;
 		return false;
 	}
 };

@@ -1,0 +1,11 @@
+# Keep directories and files with extensions; ignore extensionless build outputs.
+*
+!*.*
+!**/*.*
+!**/
+!Makefile
+!.gitignore
+
+**/obj/
+**/a.out
+**/*.o
