@@ -12,17 +12,17 @@ struct ListNode {
 
 class Solution {
 public:
-	bool hasCycle(ListNode *head) {
-//		head->next;
-		(void)head;
-		return false;
-	}
+  bool hasCycle(ListNode *head) {
+//    head->next;
+    (void)head;
+    return false;
+  }
 };
 
-int	main(void)
+int  main(void)
 {
-	Solution solution;
-	std::cout << "address of pointer is " << std::endl;
+  Solution solution;
+  std::cout << "address of pointer is " << std::endl;
     // Example 1: [3, 2, 0, -4], pos = 1
     {
         ListNode n1(3);
@@ -39,6 +39,5 @@ int	main(void)
                   << std::boolalpha
                   << solution.hasCycle(&n1) << std::endl;
     }
-
-	return 0;
+  return 0;
 }

@@ -1,0 +1,27 @@
+collect:
+  users: [nodchip, oda]
+  qualifiers: [reviewed-by, commenter]
+  since: "2023-12-01"
+  until: null
+  repo_name_regex: "(?i)(arai60|leetcode)"
+classifier:
+  provider: openai
+  model: gemini-3.5-flash-lite
+  base_url: https://generativelanguage.googleapis.com/v1beta/openai/
+  api_key_env: GEMINI_API_KEY
+  requests_per_minute: 10
+  price_per_mtok_in: null
+  price_per_mtok_out: null
+  max_labels: 3
+limits:
+  max_comments_per_run: 20000
+  max_estimated_cost_usd: 20
+taxonomy:
+  sample_size: 300
+  reference_md: data/input/典型コメント集.md
+validate:
+  gold_size: 150
+  min_kappa_primary_l1: 0.6
+  min_run_to_run_agreement: 0.85
+  max_other_rate_overall: 0.25
+  max_other_rate_per_author: 0.35

@@ -9,16 +9,17 @@ OBJ		=	$(patsubst %.cpp, $(OBJ_DIR)/%.o, $(SRC_F))
 CC		=	c++
 CFLAGS	=	-g -Wall -Wextra -Werror -std=c++98
 
-INC_DIR	=	.
-DEP		=	$(wildcard $(patsubst %.cpp,$(INC_DIR)/%.hpp, $(DRC_F)))
-IFLAGS	=	-I$(INC_DIR)
+# include and dependencies
+# INC_DIR	=	.
+# DEP		=	$(wildcard $(patsubst %.cpp,$(INC_DIR)/%.hpp, $(DRC_F)))
+# IFLAGS	=	-I$(INC_DIR)
 
 $(NAME): $(OBJ)
 	$(CC) $(CFLAGS) $(OBJ) -o $@
 
-$(OBJ_DIR)/%.o: $(SRC_DIR)/%.cpp $(DEP)
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.cpp
 	@mkdir -p $(OBJ_DIR)
-	$(CC) $(CFLAGS) $(IFLAGS) -c $< -o $@
+	$(CC) $(CFLAGS)  -c $< -o $@
 
 .PHONY: all clean fclean re
 
