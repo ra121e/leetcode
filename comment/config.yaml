@@ -5,11 +5,15 @@ collect:
   until: null
   repo_name_regex: "(?i)(arai60|leetcode)"
 classifier:
-  provider: openai
+  provider: gemini
   model: gemini-3.5-flash-lite
   base_url: https://generativelanguage.googleapis.com/v1beta/openai/
   api_key_env: GEMINI_API_KEY
   requests_per_minute: 10
+  batch_size: 5
+  requests_per_day: 500
+  max_wait_hours: 72
+  max_requests_per_day: 480
   price_per_mtok_in: null
   price_per_mtok_out: null
   max_labels: 3

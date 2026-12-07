@@ -10,6 +10,10 @@ from email.utils import parsedate_to_datetime
 from openai import APIConnectionError, APIStatusError, APITimeoutError, OpenAI, RateLimitError
 
 
+class DailyQuotaExceeded(RuntimeError):
+    """日次quota超過。呼出側が任意でリセット待ちを制御する。"""
+
+
 class OpenAICompatibleClassifier:
     """APIキー、base_url、RPM制御、429/一時障害の再試行をまとめる。"""
 
@@ -51,7 +55,7 @@ class OpenAICompatibleClassifier:
                     raise
                 retry_after = self._retry_after(exc)
                 if retry_after is not None and retry_after > 3600:
-                    raise RuntimeError("分類APIの解除待ちが60分を超えるため停止します") from exc
+                    raise DailyQuotaExceeded("分類APIの日次quota上限を検出しました") from exc
                 if attempt == 5:
                     raise RuntimeError("分類APIの再試行上限に達しました") from exc
                 backoff = min(2**attempt + random.random(), 300)

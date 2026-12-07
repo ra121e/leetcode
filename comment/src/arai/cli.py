@@ -34,22 +34,20 @@ def taxonomy():
 
 
 @app.command()
-def classify(pilot: int = typer.Option(None, "--pilot"), all_comments: bool = typer.Option(False, "--all")):
-    if pilot is None and not all_comments:
-        raise typer.BadParameter("--pilot N または --all を指定してください")
-    count, cost = run_classify(pilot)
+def classify(pilot: int = typer.Option(None, "--pilot"), all_comments: bool = typer.Option(False, "--all"), stratified_sample: int = typer.Option(None, "--stratified-sample"), wait_for_reset: bool = typer.Option(False, "--wait-for-reset")):
+    if sum((pilot is not None, all_comments, stratified_sample is not None)) != 1:
+        raise typer.BadParameter("--pilot N、--all、--stratified-sample N のいずれか1つを指定してください")
+    count, cost = run_classify(pilot, all_comments=all_comments, stratified_sample=stratified_sample, wait_for_reset=wait_for_reset)
     typer.echo(f"分類件数={count} 概算費用USD={cost:.4f}")
     if pilot is not None:
         from .classify import pilot_metrics
 
         metrics = pilot_metrics()
-        typer.echo(f"pilot JSON解析成功率={metrics['parse_success_rate']:.3f} other率={metrics['other_rate']:.3f} 未使用L2={metrics['unused_l2']}/{metrics['l2_count']}")
+        typer.echo(f"pilot有効結果={metrics['classified_count']}/{metrics['pilot_count']} 未完了={metrics['incomplete_results']} JSON成功率={metrics['parse_success_rate']:.3f} schema違反={metrics['schema_violations']} 空系evidence={metrics['empty_evidence']} 本文引用率={metrics['evidence_substring_rate']:.3f} other率={metrics['other_rate']:.3f} 最大L2率={metrics['max_l2_rate']:.3f} 未使用L2={metrics['unused_l2']}/{metrics['l2_count']}")
         if metrics["passed"]:
             typer.echo("パイロット基準: 合格")
         else:
             typer.echo("パイロット基準: 不合格（taxonomy統合案の検討が必要）")
-
-
 @app.command("sample-gold")
 def sample_gold():
     output = Path("data/gold/gold.csv")
@@ -66,6 +64,8 @@ def sample_gold():
     for line in labels_path.read_text(encoding="utf-8").splitlines():
         if line.strip():
             record = json.loads(line)
+            if record.get("status") == "no_content":
+                continue
             results[record["comment_id"]] = record["result"].get("primary", "other")
     source["primary"] = source["comment_id"].astype(str).map(results)
     source = source.dropna(subset=["primary"])

@@ -1,6 +1,6 @@
 # 判断記録
 
-- `uv` が環境に見つからないため、まず `uv` を利用可能にする手段を確認し、利用できなければPython標準コマンドで検証する。
+- 前回は `uv` が環境に見つからないと記録したが、今回のシェルでは `uv` が利用可能。プロジェクト要件(Python 3.11+)に対してシステムPython 3.10は古いため、外部アクセスなしの検証は `uv run --offline --no-sync` を使い、利用可能なPython 3.15で行う。
 - 分類taxonomyの人×期間層化で期間単位がSPECにないため、時間偏りを抑えやすい四半期単位で層化する。
 - 取得済みPRファイルは再取得しない冪等規則を優先し、既存ファイルをスキップする。
 - 検索処理も中断後に再開できるよう、今後の収集ではクエリ単位のPR検索結果を `data/interim/search_cache.jsonl` に保存する。
@@ -9,3 +9,13 @@
 - Gemini呼び出しは `GEMINI_API_KEY` とOpenAI互換 `base_url` を使い、無料枠等の未知のRPM制限に配慮して既定10 req/minで間隔制御する。429/5xx/通信障害はRetry-After尊重と指数バックオフで再試行する。
 - モデル一覧では `gemini-2.5-flash` が表示されたが、実呼び出しは新規利用不可の404を返し、Gemini APIが `gemini-3.5-flash-lite` を推奨したためモデルを切り替える。
 - Gemini全件分類中にfree-tier日次500リクエスト上限の429を確認。日次quotaを明示するエラーは解除まで24時間と扱い、60分超待機の停止条件として中断する。
+- `labels.jsonl` 148行から証拠文が「未入力/特筆すべき指摘なし」系の10件 (IDs: `2643107386`, `2767367332`, `2839595075`, `2588155439`, `2791991511`, `5260139457`, `2961527865`, `2659722278`, `3187944492`, `2315552231`) を抽出し、`comments.parquet` の本文と照合した。10件中9件は本文長0で、1件 (`2315552231`) は本文「自分なら index_to_length もしくは end_index_to_length と付けると思います。」(56字)があるのに未入力系の根拠だった。旧JSONLはプロンプト本文を保存していないため、当時の送信payloadそのものは復元不能。旧 `classify.py` の実送信テンプレートは `body=<本文>` と補助入力をそのまま埋め込む形式で、空本文も通常分類APIへ送られ、evidenceを本文引用に限定せず、`primary` 不正を `other` へ黙って置換していた。原因は空本文の事前除外がなく、本文引用・スキーマ検証が欠落していたこと。対策として `is_empty` / `is_trivial` / URL-only判定を追加しAPI対象から除外、空は `status: no_content`、URLだけは `reference_only`、定型承認は `approval` としてローカル確定する。通常分類は本文20字以内の部分文字列evidenceと厳密な固定スキーマを検証し、違反は2回再試行後 `parse_status: failed` に記録する。
+- 旧taxonomyの `l2_21` は「コメント未入力・特になし」(旧例ID `2507632874`, `4771525082`) だったため空コメント由来ラベルと判断。再生成サンプルはempty/trivial/URL-onlyを除外し、このラベル表現も除去、ID `l2_21` は予約して作らない。
+- 既存 `data/labeled/labels.jsonl` は古いprompt/schema/provider記録を集計対象から分離するため `data/labeled/archive/labels.jsonl` に移動した。以降は現行パスだけを読み、新しいtaxonomy hash・prompt versionで分類する。層化は人×四半期×言語を固定seedで抽出し、同一taxonomy/provider/modelで既に分類済みのpilotは1800枠の内数にして再送しない。
+- Geminiは `provider: gemini`、`batch_size: 5`、`requests_per_day: 500` とし、実行前に未分類API対象を基に必要リクエスト数・日数を表示する。`--wait-for-reset` は日次quota超過を検出後に最大72時間、1時間ごとに再試行する。quota reset前の今回ターンではGemini/APIを呼ばず、実装とローカルテストまでに留める。
+- GitHubのID種別を訂正: `#discussion_r1861443509` は `GET /pulls/{n}/comments` の個別行コメントID (`review_comment`) で、PR #28の本文は「平衡二分木が与えられるとは来ていないため、高さが log n 個と考えるのはまずいと思います。」。一方 `#pullrequestreview-2466229101` は `GET /pulls/{n}/reviews` のレビュー投稿ID (`review_body`) で、nodchipの本文は空。このレビューIDに4個の本文付き行コメントが紐づく。従って先の回答で空の `pullrequestreview` レコードを「空コメント」と呼んだのは不正確。
+- SPECに沿ってraw全件を再照合: 講師2名の空 `review_body` 5,477件のうち5,474件は行コメントを伴うレビューの空総評で、個別コメントではないためnormalizeで除外。残る3件は行コメントを伴わない空レビュー投稿で、`is_empty` として残して分類時に `status: no_content` にする。実際の `review_comment` 8,279件と `issue_comment` 87件は空本文0件。normalize再実行後は合計8,456件 (`review_body` 90件中空3件) となった。
+- 旧 `labels.jsonl` の「受講者/受講生」文章を根拠とする5 ID (`2120970840`, `2025506395`, `1986041948`, `2679332157`, `2941005730`) をraw投稿と照合したところ、全件 `author=oda`, `kind=review_comment`。非講師投稿が混入したのではなく、講師コメント本文(説明依頼、実装上の助言、引用・参考リンク等)を旧分類器が学習者の文章と誤認した記録である。旧出力はevidenceを本文の部分文字列として検証せず、旧taxonomyにも「受講者の考察」を指す `l2_21` があったため、その誤った根拠を受け入れた。現行正規化は講師アカウントで絞り、現行分類は本文引用と固定スキーマを検証する。
+- 正規化では、除外対象の空 `review_body` も含めてレビューID→`state` を先に索引化し、行コメントの `pull_request_review_id` を `review_id` として結合する。これにより、空総評自体は集計対象から除外しつつ、そのレビュー状態を指摘強度分析に保持する。分類JSONはSPEC §7の4項目だけを許可し、余分なトップレベル・ラベル項目も不正として扱う。
+- pilot評価は現行taxonomy hash・prompt version・provider・modelが一致する各IDの最新結果だけを使う。再試行前の古い失敗記録を成功後も残して誤判定しない一方、欠損・失敗・固定スキーマ違反は全件成功条件を満たさないため不合格にする。本文引用率はpilot全件を分母として算出する。
+- `points.jsonl` は旧taxonomy sampleの300 IDを保持していたが、現行のempty/trivial/URL-only除外後の決定的sampleと照合すると120 IDだけが一致し、42 IDは除外済み空review_bodyだった。現在sample外のpointsは再利用せず、該当する120件を保持し180件分は再生成待ちとする。API禁止中にpoint内容を推測して補わない。今後のtaxonomy実行ではsample IDで既存JSONLを先に書き直し、古いIDや重複行を残さない。
